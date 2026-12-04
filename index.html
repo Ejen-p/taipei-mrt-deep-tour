@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>台北捷運深度遊 - 探索城市文化與古蹟</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft JhengHei", "PingFang TC", sans-serif; }
+    body { background-color: #f4f6f9; color: #333; line-height: 1.6; }
+
+    /* 頂部導覽列 */
+    header {
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      color: white;
+      padding: 1.4rem 2rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .header-content { max-width: 1280px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .logo h1 { font-size: 1.6rem; letter-spacing: 1px; }
+    .logo p { font-size: 0.9rem; opacity: 0.85; }
+    nav { display: flex; align-items: center; flex-wrap: wrap; gap: 1.2rem; }
+    nav a { color: white; text-decoration: none; font-weight: bold; transition: opacity 0.2s; }
+    nav a:hover { opacity: 0.8; }
+    .nav-game-btn {
+      background: #f8b61c;
+      color: #1e293b !important;
+      padding: 0.45rem 1rem;
+      border-radius: 999px;
+      box-shadow: 0 3px 10px rgba(248, 182, 28, 0.4);
+      transition: transform 0.15s !important;
+    }
+    .nav-game-btn:hover { transform: translateY(-2px); opacity: 1 !important; }
+
+    /* 車廂 LED 動態跑馬燈 */
+    .mrt-led-bar {
+      background: #111827;
+      border-bottom: 3px solid #374151;
+      padding: 0.5rem 1rem;
+    }
+    .mrt-led-inner { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; gap: 0.8rem; }
+    .led-badge { background: #008659; color: #fff; font-size: 0.78rem; font-weight: bold; padding: 3px 10px; border-radius: 4px; white-space: nowrap; }
+    .led-screen { flex: 1; background: #090d16; border: 1px solid #1f2937; border-radius: 6px; padding: 0.3rem 0.8rem; overflow: hidden; cursor: pointer; }
+    .led-marquee {
+      display: inline-block; white-space: nowrap; color: #fbbf24;
+      font-family: "Consolas", "Microsoft JhengHei", monospace; font-weight: bold; font-size: 0.92rem; letter-spacing: 1.5px;
+      animation: ledScroll 18s linear infinite;
+    }
+    @keyframes ledScroll { 0% { transform: translateX(65%); } 100% { transform: translateX(-100%); } }
+
+    /* 主要容器：維持組員原本的左右雙欄排版 */
+    .container {
+      max-width: 1280px;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .left-column { display: flex; flex-direction: column; gap: 1.5rem; }
+    .map-card { background: white; border-radius: 12px; padding: 1rem; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+    #map { height: 480px; width: 100%; border-radius: 8px; z-index: 1; }
+
+    /* 捷運冷知識 3D 翻翻卡 */
+    .trivia-flip-wrapper { perspective: 1000px; min-height: 145px; cursor: pointer; }
+    .trivia-flip-card { width: 100%; height: 100%; min-height: 145px; position: relative; transition: transform 0.6s; transform-style: preserve-3d; }
+    .trivia-flip-wrapper.flipped .trivia-flip-card { transform: rotateY(180deg); }
+    .trivia-face {
+      position: absolute; inset: 0; backface-visibility: hidden; border-radius: 10px; padding: 1.15rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .trivia-front { background: #fff9e6; border-left: 5px solid #f8b61c; }
+    .trivia-back { background: #1e3c72; color: white; transform: rotateY(180deg); border-left: 5px solid #38bdf8; }
+    .trivia-q { font-size: 1rem; font-weight: bold; color: #b7791f; margin: 0.35rem 0; }
+    .trivia-a { font-size: 0.9rem; line-height: 1.5; color: #f8fafc; }
+    .trivia-footer { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; opacity: 0.85; }
+    .next-trivia-btn { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: inherit; padding: 2px 9px; border-radius: 5px; cursor: pointer; }
+    .trivia-front .next-trivia-btn { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+
+    /* 右側區塊：完全維持組員原版 */
+    .right-column { display: flex; flex-direction: column; gap: 1rem; }
+    .control-panel { background: white; border-radius: 12px; padding: 1.2rem; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+    .control-panel h2 { font-size: 1.15rem; margin-bottom: 0.8rem; color: #1e3c72; }
+    .select-group { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1rem; }
+    select { width: 100%; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px; font-size: 0.95rem; background-color: #fafafa; cursor: pointer; }
+
+    .filter-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .filter-btn { padding: 0.4rem 0.9rem; border: 1px solid #2a5298; background: white; color: #2a5298; border-radius: 20px; cursor: pointer; font-size: 0.85rem; transition: all 0.2s; }
+    .filter-btn.active, .filter-btn:hover { background: #2a5298; color: white; }
+
+    .station-list { display: flex; flex-direction: column; gap: 1.05rem; max-height: 560px; overflow-y: auto; padding: 0.25rem 0.4rem 0.5rem 0.1rem; }
+    .station-card { background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06); border: 1px solid #eef2f6; border-left: 5px solid #ccc; transition: transform 0.18s ease, box-shadow 0.18s ease; cursor: pointer; }
+    .station-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1); }
+    .card-top { display: flex; align-items: center; gap: 0.9rem; padding: 0.85rem 1rem; }
+    .card-img { width: 78px; height: 78px; object-fit: cover; border-radius: 10px; flex-shrink: 0; }
+    .card-info { flex: 1; min-width: 0; }
+    .line-badge { display: inline-block; color: white; font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; margin-bottom: 4px; font-weight: 600; }
+    .card-info h3 { font-size: 1.05rem; line-height: 1.3; margin-bottom: 2px; color: #1e293b; }
+    .attraction-title { font-weight: 600; color: #2a5298; font-size: 0.86rem; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+      #map { height: 350px; }
+      .station-list { max-height: none; }
+    }
+
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); z-index: 9999; justify-content: center; align-items: center; padding: 1rem; }
+    .modal-overlay.show { display: flex; }
+    .modal-content { background: white; width: 100%; max-width: 680px; max-height: 88vh; overflow-y: auto; border-radius: 14px; position: relative; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25); }
+    .modal-close { position: sticky; top: 12px; float: right; margin: 12px 14px 0 0; width: 36px; height: 36px; border: none; border-radius: 50%; background: rgba(0, 0, 0, 0.65); color: white; font-size: 1.3rem; cursor: pointer; z-index: 2; }
+    .modal-hero-img { width: 100%; height: 260px; object-fit: cover; display: block; }
+    .modal-body { padding: 1.5rem; }
+    .modal-body h2 { margin: 0.4rem 0; font-size: 1.5rem; }
+    .modal-section { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid #e5e7eb; }
+    .modal-section p { white-space: pre-line; }
+    .modal-section h4 { color: #1e3c72; margin-bottom: 0.35rem; }
+    .modal-source { margin-top: 1.2rem; padding-top: 0.7rem; border-top: 1px dashed #e5e7eb; font-size: 0.78rem; color: #6b7280; }
+    .tags { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.6rem; }
+    .tag { background: #eef2ff; color: #2a5298; font-size: 0.78rem; padding: 2px 8px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-content">
+      <div class="logo">
+        <h1>🚇 台北捷運深度遊</h1>
+        <p>搭捷運探索城市文化、百年古蹟與特色博物館</p>
+      </div>
+      <nav>
+        <a href="#map-section">互動地圖</a>
+        <a href="#stations-section">精選站點</a>
+        <a href="#trivia-section">捷運冷知識</a>
+        <!-- 獨立開新分頁遊玩街機小遊戲 -->
+        <a href="game.html" target="_blank" class="nav-game-btn">🎮 北捷街機遊樂場 ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="mrt-led-bar" title="點擊可切換下一則車廂廣播">
+    <div class="mrt-led-inner">
+      <span class="led-badge" id="ledLineBadge">全線聯播</span>
+      <div class="led-screen" id="ledScreen">
+        <div class="led-marquee" id="ledMarqueeText">
+          歡迎搭乘台北捷運深度遊列車｜進站黃線區內禁止飲食、喝水及嚼口香糖｜想挑戰早八搶位大作戰？點擊右上角「北捷街機遊樂場」開玩！
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <div class="left-column" id="map-section">
+      <div class="map-card">
+        <div id="map"></div>
+      </div>
+
+      <div class="trivia-flip-wrapper" id="trivia-section" title="點擊卡片翻面看答案">
+        <div class="trivia-flip-card">
+          <div class="trivia-face trivia-front">
+            <div>
+              <span style="font-size:0.8rem; font-weight:bold; color:#d97706;">💡 捷運冷知識挑戰</span>
+              <div class="trivia-q" id="triviaQuestion">載入問題中...</div>
+            </div>
+            <div class="trivia-footer">
+              <span>點擊卡片翻面揭曉答案</span>
+              <button class="next-trivia-btn" id="nextTriviaBtnFront">換一題 ↻</button>
+            </div>
+          </div>
+          <div class="trivia-face trivia-back">
+            <div>
+              <span style="font-size:0.8rem; font-weight:bold; color:#7dd3fc;">✨ 真相揭曉</span>
+              <div class="trivia-a" id="triviaAnswer" style="margin-top:6px;">載入解答中...</div>
+            </div>
+            <div class="trivia-footer">
+              <span>點擊卡片翻回題目</span>
+              <button class="next-trivia-btn" id="nextTriviaBtnBack">下一題 ➔</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-column" id="stations-section">
+      <div class="control-panel">
+        <h2>🔍 站點精選與路線導覽</h2>
+        <div class="select-group">
+          <select id="lineSelect"><option value="ALL">1. 選擇捷運路線 (全部)</option></select>
+          <select id="stationSelect"><option value="ALL">2. 選擇精選站點 (全部)</option></select>
+        </div>
+        <div class="filter-buttons">
+          <button class="filter-btn active" data-category="ALL">全部顯示</button>
+          <button class="filter-btn" data-category="古蹟">古蹟</button>
+          <button class="filter-btn" data-category="博物館">博物館</button>
+          <button class="filter-btn" data-category="歷史街區">歷史街區</button>
+          <button class="filter-btn" data-category="藝文與公園">藝文與公園</button>
+          <button class="filter-btn" data-category="夜市">夜市</button>
+        </div>
+      </div>
+      <div class="station-list" id="stationList"></div>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal-content">
+      <button class="modal-close" id="closeModalBtn">&times;</button>
+      <img src="" alt="" class="modal-hero-img" id="modalImg">
+      <div class="modal-body">
+        <span class="line-badge" id="modalLineBadge"></span>
+        <h2 id="modalStationTitle"></h2>
+        <div class="attraction-title" id="modalAttractionTitle"></div>
+        <div class="tags" id="modalTags"></div>
+        <div class="modal-section"><h4>🏛️ 景點詳細介紹</h4><p id="modalDescription"></p></div>
+        <div class="modal-section"><h4>🚉 捷運站特色</h4><p id="modalStationFeature"></p></div>
+        <div class="modal-section" id="modalExtraSection" style="display: none;"><h4>✨ 補充資訊</h4><p id="modalExtraText"></p></div>
+        <div class="modal-source" id="modalImageSource"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="data.js"></script>
+  <script>
+    const map = L.map('map').setView([25.042, 121.515], 13);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri' }).addTo(map);
+
+    let markers = {}, currentLine = "ALL", currentStation = "ALL", currentCategory = "ALL";
+    const lineAudioMap = { "R": "audio/淡水信義線.mp3", "G": "audio/松山新店線.mp3", "BL": "audio/板南線.mp3", "O": "audio/中和新蘆線.mp3" };
+    const linePlayer = new Audio(); linePlayer.loop = true; let currentPlayingLine = "";
+
+    function playLineAudio(lineId) {
+      if (!lineId || lineId === "ALL" || !lineAudioMap[lineId]) { linePlayer.pause(); linePlayer.currentTime = 0; currentPlayingLine = ""; return; }
+      if (currentPlayingLine === lineId && !linePlayer.paused) return;
+      currentPlayingLine = lineId; linePlayer.src = encodeURI(lineAudioMap[lineId]); linePlayer.currentTime = 0;
+      linePlayer.play().catch(err => console.warn("音效播放失敗：", err));
+    }
+
+    function getLineColor(lineId) {
+      const line = mrtLines.find(l => l.id === lineId);
+      return line ? line.color : "#333333";
+    }
+
+    const ledMessagesByLine = {
+      "ALL": ["歡迎搭乘台北捷運深度遊列車｜進站黃線區內禁止飲食、喝水及嚼口香糖！", "點擊右上角「北捷街機遊樂場」，體驗角色移動搶位與巡邏抓違規遊戲！"],
+      "R": ["淡水信義線（紅線）｜終點站：淡水｜週末傍晚前往淡水看夕陽請做好人擠人準備！"],
+      "G": ["松山新店線（綠線）｜終點站：台電大樓｜早八大學生與通勤族請注意，區間車終點站詛咒啟動！"],
+      "BL": ["板南線（藍線）｜台北最繁忙動脈｜前往大巨蛋看球賽請從國父紀念館 5 號出口！"],
+      "BR": ["文湖線（棕線）｜高架景觀專線｜俯瞰台北盆地與美麗華摩天輪的最佳視野！"],
+      "O": ["中和新蘆線（橘線）｜上車前請務必看清終點站是南勢角、迴龍還是蘆洲！"]
+    };
+    let ledMsgIndex = 0;
+    function updateLedBanner(lineId, customStationObj = null) {
+      const badge = document.getElementById('ledLineBadge'), marquee = document.getElementById('ledMarqueeText');
+      if (customStationObj) {
+        badge.textContent = customStationObj.lineName; badge.style.background = getLineColor(customStationObj.lineId);
+        marquee.textContent = `下一站：${customStationObj.stationName} ｜ 推薦景點：${customStationObj.attractionName} ｜ ${customStationObj.tags.join(' ')}`;
+        return;
+      }
+      badge.textContent = lineId === "ALL" ? "全線聯播" : (mrtLines.find(l => l.id === lineId)?.name.split(' ')[0] || "北捷快訊");
+      badge.style.background = lineId === "ALL" ? "#1e3c72" : getLineColor(lineId);
+      const msgs = ledMessagesByLine[lineId] || ledMessagesByLine["ALL"];
+      ledMsgIndex = (ledMsgIndex + 1) % msgs.length; marquee.textContent = msgs[ledMsgIndex];
+    }
+    document.getElementById('ledScreen').addEventListener('click', () => updateLedBanner(currentLine));
+
+    const triviaQA = [
+      { q: "台北捷運哪一站的「手扶梯」最長，搭一趟要將近兩分鐘？", a: "忠孝復興站（板南線轉文湖線）！垂直高度落差達 19.72 公尺，約 7 層樓高。" },
+      { q: "為什麼「文湖線（棕線）」的車廂看起來比其他線迷你這麼多？", a: "因為文湖線屬於「中運量膠輪系統」，早期為配合台北市區道路寬度與轉彎半徑設計。" },
+      { q: "為什麼綠線常有列車只開到「台電大樓站」就要全車趕人下車？", a: "因為台電大樓站設有「袋狀軌」可供列車折返，北捷為了加密市中心班距而開行區間車。" },
+      { q: "哪一個捷運站地下藏著「清代百年古牆遺跡」？", a: "北門站！施工時意外挖出清代「臺北機器局」遺構，B1 地板直接做成透明玻璃展示坑！" }
+    ];
+    let currentTriviaIdx = Math.floor(Math.random() * triviaQA.length);
+    const triviaWrapper = document.getElementById('trivia-section');
+    function renderTriviaCard() {
+      document.getElementById('triviaQuestion').textContent = triviaQA[currentTriviaIdx].q;
+      document.getElementById('triviaAnswer').textContent = triviaQA[currentTriviaIdx].a;
+    }
+    renderTriviaCard();
+    triviaWrapper.addEventListener('click', (e) => { if (!e.target.classList.contains('next-trivia-btn')) triviaWrapper.classList.toggle('flipped'); });
+    function nextTrivia(e) {
+      e.stopPropagation(); triviaWrapper.classList.remove('flipped');
+      setTimeout(() => { currentTriviaIdx = (currentTriviaIdx + 1) % triviaQA.length; renderTriviaCard(); }, 180);
+    }
+    document.getElementById('nextTriviaBtnFront').addEventListener('click', nextTrivia);
+    document.getElementById('nextTriviaBtnBack').addEventListener('click', nextTrivia);
+
+    const lineSelect = document.getElementById('lineSelect'), stationSelect = document.getElementById('stationSelect');
+    mrtLines.forEach(line => { const opt = document.createElement('option'); opt.value = line.id; opt.textContent = line.name; lineSelect.appendChild(opt); });
+    mrtStations.forEach(st => {
+      const color = getLineColor(st.lineId);
+      const marker = L.circleMarker([st.lat, st.lng], { radius: 10, fillColor: color, color: "#fff", weight: 2, opacity: 1, fillOpacity: 0.9 }).addTo(map);
+      marker.bindPopup(`<div style="min-width:180px;"><span style="background:${color}; color:white; padding:2px 6px; border-radius:4px; font-size:12px;">${st.lineName}</span><h4 style="margin:5px 0;">${st.stationName}</h4><p style="margin:0; font-size:13px; color:#2a5298;"><b>${st.attractionName}</b></p></div>`);
+      markers[st.id] = marker;
+    });
+
+    function updateStationDropdown(lineId) {
+      stationSelect.innerHTML = '<option value="ALL">2. 選擇精選站點 (全部)</option>';
+      (lineId === "ALL" ? mrtStations : mrtStations.filter(st => st.lineId === lineId)).forEach(st => {
+        const opt = document.createElement('option'); opt.value = st.id; opt.textContent = `${st.stationName} - ${st.attractionName.split('＆')[0]}`; stationSelect.appendChild(opt);
+      });
+    }
+    updateStationDropdown("ALL");
+
+    function renderCards() {
+      const listContainer = document.getElementById('stationList'); listContainer.innerHTML = "";
+      const filtered = mrtStations.filter(st => {
+        const matchLine = currentLine === "ALL" || st.lineId === currentLine;
+        const matchStation = currentStation === "ALL" || st.id === currentStation;
+        const cats = Array.isArray(st.category) ? st.category : [st.category];
+        return matchLine && matchStation && (currentCategory === "ALL" || cats.includes(currentCategory));
+      });
+      if (!filtered.length) { listContainer.innerHTML = '<p style="text-align:center; padding:2rem; color:#666;">找不到符合條件的站點！</p>'; return; }
+      filtered.forEach(st => {
+        const color = getLineColor(st.lineId);
+        const card = document.createElement('div'); card.className = 'station-card'; card.style.borderLeftColor = color;
+        card.innerHTML = `<div class="card-top"><img src="${st.image}" alt="${st.stationName}" class="card-img"><div class="card-info"><span class="line-badge" style="background:${color};">${st.lineName}</span><h3>${st.stationName}</h3><div class="attraction-title">📍 ${st.attractionName}</div></div></div>`;
+        card.addEventListener('click', () => { map.flyTo([st.lat, st.lng], 15, { duration: 1.2 }); markers[st.id].openPopup(); openStationModal(st); playLineAudio(st.lineId); updateLedBanner(st.lineId, st); });
+        listContainer.appendChild(card);
+      });
+    }
+
+    lineSelect.addEventListener('change', (e) => { currentLine = e.target.value; currentStation = "ALL"; updateStationDropdown(currentLine); renderCards(); playLineAudio(currentLine); updateLedBanner(currentLine); });
+    stationSelect.addEventListener('change', (e) => {
+      currentStation = e.target.value; renderCards();
+      if (currentStation !== "ALL") {
+        const t = mrtStations.find(st => st.id === currentStation);
+        if (t) { map.flyTo([t.lat, t.lng], 15, { duration: 1.2 }); markers[t.id].openPopup(); playLineAudio(t.lineId); updateLedBanner(t.lineId, t); }
+      } else { map.flyTo([25.042, 121.515], 13); updateLedBanner(currentLine); }
+    });
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active'); currentCategory = btn.getAttribute('data-category'); renderCards();
+      });
+    });
+    renderCards();
+
+    const detailModal = document.getElementById('detailModal');
+    function openStationModal(st) {
+      const color = getLineColor(st.lineId);
+      document.getElementById('modalImg').src = st.image;
+      const badge = document.getElementById('modalLineBadge');
+      badge.textContent = `${st.lineName}｜${Array.isArray(st.category) ? st.category.join('／') : st.category}`;
+      badge.style.background = color;
+      document.getElementById('modalStationTitle').textContent = st.stationName;
+      document.getElementById('modalAttractionTitle').textContent = `📍 ${st.attractionName}`;
+      document.getElementById('modalDescription').innerHTML = st.description || '';
+      document.getElementById('modalStationFeature').innerHTML = st.stationFeature || '';
+      document.getElementById('modalTags').innerHTML = st.tags.map(t => `<span class="tag">${t}</span>`).join('');
+      document.getElementById('modalImageSource').textContent = `圖片來源：${st.imageSource || '未標註'}`;
+      detailModal.classList.add('show');
+    }
+    document.getElementById('closeModalBtn').addEventListener('click', () => detailModal.classList.remove('show'));
+    detailModal.addEventListener('click', (e) => { if (e.target === detailModal) detailModal.classList.remove('show'); });
+  </script>
+</body>
+</html>

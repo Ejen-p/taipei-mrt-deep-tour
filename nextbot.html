@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🚇 北捷深夜末班車：塊陶阿</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft JhengHei", "PingFang TC", sans-serif; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #03050a;
+      color: #f8fafc;
+      user-select: none;
+    }
+
+    #rayCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    /* 頂部狀態列 */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 0.75rem 1.4rem;
+      background: linear-gradient(180deg, rgba(5, 8, 15, 0.92) 0%, rgba(5, 8, 15, 0) 100%);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      z-index: 20;
+    }
+
+    .hud-group {
+      display: flex;
+      gap: 0.7rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid #475569;
+      padding: 0.45rem 1rem;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+    .hud-pill span { color: #fbbf24; }
+
+    .btn-action {
+      background: rgba(30, 58, 138, 0.9);
+      color: #e0f2fe;
+      border: 1px solid #3b82f6;
+      padding: 0.45rem 0.95rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+    .btn-action:hover { background: #2563eb; }
+    .btn-action input { display: none; }
+    .btn-back { background: rgba(30, 41, 59, 0.85); border-color: #64748b; color: #f8fafc; }
+
+    /* 危機泛紅濾鏡 */
+    .danger-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 130px rgba(220, 38, 38, 0);
+      z-index: 10;
+    }
+
+    /* 迷因台詞彈幕警告條 */
+    .meme-banner {
+      position: fixed;
+      top: 15%;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: rgba(220, 38, 38, 0.92);
+      border: 2px solid #fef08a;
+      color: #fff;
+      padding: 0.7rem 1.8rem;
+      border-radius: 12px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 18;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .meme-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      margin: -3px 0 0 -3px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    /* 開始 / 結束覆蓋層 */
+    .screen-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.9);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1.5rem;
+      z-index: 30;
+    }
+    .screen-overlay.hidden { display: none; }
+
+    .preview-card {
+      width: 145px;
+      height: 145px;
+      border-radius: 16px;
+      border: 4px solid #ef4444;
+      overflow: hidden;
+      margin-bottom: 0.9rem;
+      background: #1e293b;
+      box-shadow: 0 0 35px rgba(239, 68, 68, 0.5);
+    }
+    .preview-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .screen-overlay h1 {
+      font-size: 2rem;
+      color: #ef4444;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 2px 15px rgba(239, 68, 68, 0.6);
+    }
+    .screen-overlay p {
+      max-width: 580px;
+      color: #e2e8f0;
+      font-size: 0.98rem;
+      line-height: 1.6;
+      margin-bottom: 1.1rem;
+    }
+
+    .setup-box {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid #475569;
+      border-radius: 14px;
+      padding: 0.9rem 1.3rem;
+      margin-bottom: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .setup-buttons {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .audio-status {
+      font-size: 0.84rem;
+      color: #38bdf8;
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      color: white;
+      border: 2px solid #fca5a5;
+      padding: 0.95rem 2.8rem;
+      border-radius: 999px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 8px 30px rgba(220, 38, 38, 0.65);
+      transition: transform 0.15s;
+    }
+    .start-btn:hover { transform: scale(1.06); }
+
+    .controls-guide {
+      margin-top: 1rem;
+      font-size: 0.88rem;
+      color: #94a3b8;
+    }
+    kbd {
+      background: #0f172a;
+      border: 1px solid #64748b;
+      padding: 2px 7px;
+      border-radius: 5px;
+      color: #fbbf24;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="hud-group">
+      <div class="hud-pill">💳 悠遊卡：<span id="cardCount">0 / 5</span></div>
+      <div class="hud-pill">⚡ 體力：<span id="staminaText">100%</span></div>
+      <div class="hud-pill">🚨 距離：<span id="distText">-- m</span></div>
+      <div class="hud-pill" id="goalHintPill" style="border-color:#38bdf8; color:#38bdf8;">任務：收集 5 張悠遊卡</div>
+    </div>
+
+    <div class="hud-group">
+      <button class="btn-action" id="pauseSetupBtn">⚙️ 暫停／更換設定</button>
+      <a href="index.html" class="btn-action btn-back">← 返回捷運導覽</a>
+    </div>
+  </div>
+
+  <div class="danger-vignette" id="dangerVignette"></div>
+  <div class="meme-banner" id="memeBanner">「你在干擾我的生活！你長得像我的妹妹！」</div>
+  <div class="crosshair"></div>
+  <canvas id="rayCanvas"></canvas>
+
+  <div class="screen-overlay" id="overlayScreen">
+    <div class="preview-card">
+      <img id="botPreviewImg" src="你很像我妹妹.png" alt="追趕者預覽圖">
+    </div>
+    <h1 id="overlayTitle">⚠️ 北捷深夜末班車：哪來的北北</h1>
+    <p id="overlayDesc">
+      黑暗的捷運地下街傳來腳步聲……收集 <b>5 張悠遊卡</b>並逃向右下角綠色<b>出口閘門</b>！<br>
+      踩到地上發光的<b>「⚡ 迷因問號陣」</b>可觸發反擊護盾或經典語錄彈幕！
+    </p>
+
+    <div class="setup-box">
+      <div class="setup-buttons">
+        <label class="btn-action">
+          🖼️ 替換其他圖片
+          <input type="file" id="imgUploader" accept="image/*">
+        </label>
+        <label class="btn-action">
+          🔊 替換其他音檔
+          <input type="file" id="audioUploader" accept="audio/*">
+        </label>
+      </div>
+      <div class="audio-status" id="audioStatusText">預設載入（可隨時自訂替換）</div>
+    </div>
+
+    <button class="start-btn" id="startBtn">▶ 進入捷運站逃亡</button>
+
+    <div class="controls-guide">
+      <b>操作：</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動 ｜ <b>移動滑鼠（或 <kbd>←</kbd><kbd>→</kbd>）</b>轉視角 ｜ 按住 <kbd>Shift</kbd> 衝刺
+    </div>
+  </div>
+
+  <script>
+    // ================= 預設圖片與音檔路徑設定 =================
+    const DEFAULT_IMG_PATH = "你很像我妹妹.png";
+    const DEFAULT_AUDIO_PATH = "meme.mp3";
+
+    const canvas = document.getElementById('rayCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ================= 1. 圖片與音檔預設載入（含防呆備援） =================
+    const botImg = new Image();
+    let isBotImgLoaded = false;
+    botImg.onload = () => { isBotImgLoaded = true; };
+    botImg.onerror = () => {
+      // 若同資料夾找不到 png 檔，自動切回內建警告貼圖
+      const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="#dc2626"/><text x="150" y="160" font-size="26" fill="#fff" text-anchor="middle" font-weight="bold">你長得像我妹妹！</text></svg>`;
+      botImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fallbackSvg);
+      document.getElementById('botPreviewImg').src = botImg.src;
+    };
+    botImg.src = DEFAULT_IMG_PATH;
+    document.getElementById('botPreviewImg').src = DEFAULT_IMG_PATH;
+
+    document.getElementById('imgUploader').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        isBotImgLoaded = false;
+        botImg.src = ev.target.result;
+        document.getElementById('botPreviewImg').src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // 預設載入 meme.mp3，若尚未放入檔案則自動啟用 Web Audio 音效備援
+    let customAudio = new Audio(DEFAULT_AUDIO_PATH);
+    customAudio.loop = true;
+    let useFallbackSynth = false;
+    customAudio.addEventListener('error', () => {
+      useFallbackSynth = true;
+      document.getElementById('audioStatusText').textContent = "目前音檔：內建音效（若將音檔命名為 meme.mp3 放入同資料夾即自動播放）";
+    });
+
+    let audioCtx = null;
+    let synthInterval = null;
+    let currentBotVolume = 0;
+
+    function playBeep(freq, dur = 0.12, type = 'sine', vol = 0.2) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.01);
+    }
+
+    document.getElementById('audioUploader').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (customAudio) customAudio.pause();
+      customAudio = new Audio(URL.createObjectURL(file));
+      customAudio.loop = true;
+      useFallbackSynth = false;
+      document.getElementById('audioStatusText').textContent = `✅ 已切換自訂音檔：${file.name}`;
+    });
+
+    function startChaseAudio() {
+      if (customAudio && !useFallbackSynth) {
+        customAudio.volume = 0.25;
+        customAudio.currentTime = 0;
+        customAudio.play().catch(() => { useFallbackSynth = true; startChaseAudio(); });
+        return;
+      }
+      stopChaseAudio();
+      let step = 0;
+      const notes = [220, 233.08, 220, 261.63, 220, 293.66, 277.18, 246.94];
+      synthInterval = setInterval(() => {
+        if (!gameRunning || currentBotVolume <= 0.02) return;
+        playBeep(notes[step % notes.length], 0.15, 'sawtooth', currentBotVolume * 0.26);
+        step++;
+      }, 190);
+    }
+
+    function stopChaseAudio() {
+      if (customAudio) customAudio.pause();
+      if (synthInterval) { clearInterval(synthInterval); synthInterval = null; }
+    }
+
+    // ================= 2. 捷運站地下街地圖 =================
+    const worldMap = [
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,0,1,1,0,0,1,0,0,1,0,0,1,1,0,1],
+      [1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1],
+      [1,0,0,0,0,1,1,0,0,1,1,0,0,0,0,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,0,1,0,0,1,0,0,0,0,1,0,0,1,0,1],
+      [1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1],
+      [1,0,0,0,1,1,0,0,0,0,1,1,0,0,0,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,0,1,1,0,0,1,0,0,1,0,0,1,1,0,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ];
+
+    // ================= 3. 玩家、Nextbot、悠遊卡與迷因道具 =================
+    let player = { x: 2.0, y: 1.5, dir: 0, stamina: 100, walkBob: 0 };
+    let bot = { x: 11.0, y: 1.5, speed: 0.022, stunTimer: 0 };
+    let cards = [];
+    let powerups = [];
+    let collectedCards = 0;
+    let gameRunning = false;
+    let animId = null;
+    let bannerTimeout = null;
+    const keys = {};
+
+    const memeQuotes = [
+      "「你在干擾我的生活！你長得像我的妹妹！」",
+      "「我的妹妹叫做許婷會！你到底是什麼意思！」",
+      "「終點站：台電大樓！請所有旅客下車！」",
+      "「博愛座無影腳發動！怪物暫時被震退了！」"
+    ];
+
+    function showMemeBanner(text, color = "rgba(220, 38, 38, 0.92)") {
+      const banner = document.getElementById('memeBanner');
+      banner.textContent = text;
+      banner.style.background = color;
+      banner.classList.add('show');
+      clearTimeout(bannerTimeout);
+      bannerTimeout = setTimeout(() => banner.classList.remove('show'), 2800);
+    }
+
+    window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
+    window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+    canvas.addEventListener('click', () => {
+      if (gameRunning && document.pointerLockElement !== canvas) {
+        canvas.requestPointerLock?.();
+      }
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!gameRunning) return;
+      if (document.pointerLockElement === canvas) {
+        player.dir += e.movementX * 0.0016;
+      } else if (e.buttons === 1) {
+        player.dir += e.movementX * 0.003;
+      }
+    });
+
+    document.getElementById('pauseSetupBtn').addEventListener('click', () => {
+      gameRunning = false;
+      stopChaseAudio();
+      cancelAnimationFrame(animId);
+      if (document.pointerLockElement === canvas) document.exitPointerLock?.();
+      document.getElementById('overlayTitle').style.color = "#fbbf24";
+      document.getElementById('overlayTitle').textContent = "⏸️ 遊戲已暫停";
+      document.getElementById('startBtn').textContent = "▶ 重新開始逃亡";
+      document.getElementById('overlayScreen').classList.remove('hidden');
+    });
+
+    function resetGame() {
+      player = { x: 2.0, y: 1.5, dir: 0, stamina: 100, walkBob: 0 };
+      bot = { x: 11.0, y: 1.5, speed: 0.022, stunTimer: 0 };
+      collectedCards = 0;
+
+      const openTiles = [];
+      for (let y = 1; y <= 11; y++) {
+        for (let x = 1; x <= 14; x++) {
+          if (worldMap[y][x] === 0 && Math.hypot(x + 0.5 - player.x, y + 0.5 - player.y) > 2.2) {
+            openTiles.push({ x: x + 0.5, y: y + 0.5, taken: false });
+          }
+        }
+      }
+      openTiles.sort(() => Math.random() - 0.5);
+      cards = openTiles.slice(0, 5);
+      // 另外生成 3 個紫色「迷因反擊護盾」道具
+      powerups = openTiles.slice(5, 8).map(p => ({ ...p }));
+
+      document.getElementById('cardCount').textContent = "0 / 5";
+      const goalPill = document.getElementById('goalHintPill');
+      goalPill.textContent = "任務：收集 5 張悠遊卡";
+      goalPill.style.borderColor = "#38bdf8";
+      goalPill.style.color = "#38bdf8";
+    }
+
+    function canMove(nx, ny) {
+      const margin = 0.25;
+      const checks = [
+        [nx - margin, ny - margin],
+        [nx + margin, ny - margin],
+        [nx - margin, ny + margin],
+        [nx + margin, ny + margin]
+      ];
+      for (const [cx, cy] of checks) {
+        const mx = Math.floor(cx);
+        const my = Math.floor(cy);
+        if (worldMap[my] && worldMap[my][mx] === 1) return false;
+      }
+      return true;
+    }
+
+    function update() {
+      if (keys['arrowleft']) player.dir -= 0.028;
+      if (keys['arrowright']) player.dir += 0.028;
+
+      let isSprinting = false;
+      let moveSpeed = 0.032;
+      if (keys['shift'] && player.stamina > 5) {
+        moveSpeed = 0.054;
+        isSprinting = true;
+        player.stamina = Math.max(0, player.stamina - 0.45);
+      } else {
+        player.stamina = Math.min(100, player.stamina + 0.3);
+      }
+      document.getElementById('staminaText').textContent = Math.round(player.stamina) + "%";
+
+      let dx = 0, dy = 0;
+      if (keys['w'] || keys['arrowup']) { dx += Math.cos(player.dir) * moveSpeed; dy += Math.sin(player.dir) * moveSpeed; }
+      if (keys['s'] || keys['arrowdown']) { dx -= Math.cos(player.dir) * moveSpeed * 0.75; dy -= Math.sin(player.dir) * moveSpeed * 0.75; }
+      if (keys['a']) { dx += Math.cos(player.dir - Math.PI / 2) * moveSpeed * 0.8; dy += Math.sin(player.dir - Math.PI / 2) * moveSpeed * 0.8; }
+      if (keys['d']) { dx += Math.cos(player.dir + Math.PI / 2) * moveSpeed * 0.8; dy += Math.sin(player.dir + Math.PI / 2) * moveSpeed * 0.8; }
+
+      if (dx !== 0 || dy !== 0) {
+        player.walkBob += isSprinting ? 0.26 : 0.16;
+      } else {
+        player.walkBob = 0;
+      }
+
+      if (canMove(player.x + dx, player.y)) player.x += dx;
+      if (canMove(player.x, player.y + dy)) player.y += dy;
+
+      // 撿取悠遊卡 + 嗶聲提示
+      cards.forEach(c => {
+        if (!c.taken && Math.hypot(player.x - c.x, player.y - c.y) < 0.85) {
+          c.taken = true;
+          collectedCards++;
+          playBeep(2100, 0.14, 'sine', 0.25); // 悠遊卡感應嗶聲
+          document.getElementById('cardCount').textContent = `${collectedCards} / 5`;
+          bot.speed += 0.0012;
+
+          if (collectedCards >= 5) {
+            const goalPill = document.getElementById('goalHintPill');
+            goalPill.textContent = "🚨 集滿了！快衝向右下角綠色出口！";
+            goalPill.style.borderColor = "#4ade80";
+            goalPill.style.color = "#4ade80";
+            showMemeBanner("🎉 集滿 5 張悠遊卡！快衝向右下角綠色閘門出站！", "rgba(5, 150, 105, 0.94)");
+          } else {
+            showMemeBanner(memeQuotes[collectedCards % memeQuotes.length]);
+          }
+        }
+      });
+
+      // 撿取紫色「無影腳護盾」道具：震退怪物並定身 3.5 秒
+      powerups.forEach(p => {
+        if (!p.taken && Math.hypot(player.x - p.x, player.y - p.y) < 0.85) {
+          p.taken = true;
+          bot.stunTimer = 210; // 定身 3.5 秒
+          playBeep(600, 0.25, 'triangle', 0.3);
+          showMemeBanner("🦵 觸發【北捷無影腳防禦】！追趕者被震退定身 3.5 秒！", "rgba(124, 58, 237, 0.94)");
+        }
+      });
+
+      // 抵達綠色出口
+      if (worldMap[Math.floor(player.y)][Math.floor(player.x)] === 2 && collectedCards >= 5) {
+        endGame(true);
+        return;
+      }
+
+      // Nextbot 追逐邏輯（若被定身則暫停移動）
+      if (bot.stunTimer > 0) {
+        bot.stunTimer--;
+      } else {
+        const angleToPlayer = Math.atan2(player.y - bot.y, player.x - bot.x);
+        const bdx = Math.cos(angleToPlayer) * bot.speed;
+        const bdy = Math.sin(angleToPlayer) * bot.speed;
+        let moved = false;
+        if (canMove(bot.x + bdx, bot.y)) { bot.x += bdx; moved = true; }
+        if (canMove(bot.x, bot.y + bdy)) { bot.y += bdy; moved = true; }
+        if (!moved) {
+          const slideX = Math.sign(bdx || (Math.random() - 0.5)) * bot.speed;
+          const slideY = Math.sign(bdy || (Math.random() - 0.5)) * bot.speed;
+          if (canMove(bot.x + slideX, bot.y)) bot.x += slideX;
+          else if (canMove(bot.x, bot.y + slideY)) bot.y += slideY;
+        }
+      }
+
+      const dist = Math.hypot(player.x - bot.x, player.y - bot.y);
+      document.getElementById('distText').textContent = (dist * 3).toFixed(1) + " m";
+
+      currentBotVolume = Math.max(0.06, Math.min(1, 1 - (dist / 12)));
+      if (customAudio && !useFallbackSynth) customAudio.volume = currentBotVolume;
+
+      const vignette = document.getElementById('dangerVignette');
+      if (dist < 5.5) {
+        const intensity = (1 - dist / 5.5) * 0.92;
+        vignette.style.boxShadow = `inset 0 0 140px rgba(220, 38, 38, ${intensity})`;
+      } else {
+        vignette.style.boxShadow = `inset 0 0 130px rgba(220, 38, 38, 0)`;
+      }
+
+      if (dist < 0.55 && bot.stunTimer === 0) {
+        endGame(false);
+      }
+    }
+
+    // ================= 4. 2.5D 恐怖手電筒光影 + 步伐晃動渲染 =================
+    function render() {
+      const W = canvas.width;
+      const H = canvas.height;
+      const FOV = Math.PI / 3;
+      const stripWidth = 3;
+      const numRays = Math.ceil(W / stripWidth);
+      const zBuffer = new Array(numRays);
+
+      // 走路上下呼吸晃動偏移量
+      const bobOffset = Math.sin(player.walkBob) * 8;
+
+      // 深夜黑暗天花板與地板
+      const ceilGrad = ctx.createLinearGradient(0, 0, 0, H / 2 + bobOffset);
+      ceilGrad.addColorStop(0, "#020408");
+      ceilGrad.addColorStop(1, "#0f172a");
+      ctx.fillStyle = ceilGrad;
+      ctx.fillRect(0, 0, W, H / 2 + bobOffset);
+
+      const floorGrad = ctx.createLinearGradient(0, H / 2 + bobOffset, 0, H);
+      floorGrad.addColorStop(0, "#0f172a");
+      floorGrad.addColorStop(1, "#020408");
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, H / 2 + bobOffset, W, H);
+
+      for (let i = 0; i < numRays; i++) {
+        const rayAngle = (player.dir - FOV / 2) + (i / numRays) * FOV;
+        const eyeX = Math.cos(rayAngle);
+        const eyeY = Math.sin(rayAngle);
+
+        let distToWall = 0;
+        let hitWall = false;
+        let wallType = 1;
+        let hitBoundary = false;
+
+        while (!hitWall && distToWall < 18) {
+          distToWall += 0.04;
+          const testX = Math.floor(player.x + eyeX * distToWall);
+          const testY = Math.floor(player.y + eyeY * distToWall);
+
+          if (testX < 0 || testX >= 16 || testY < 0 || testY >= 13) {
+            hitWall = true;
+            distToWall = 18;
+          } else if (worldMap[testY][testX] > 0) {
+            hitWall = true;
+            wallType = worldMap[testY][testX];
+            const hitX = player.x + eyeX * distToWall;
+            const hitY = player.y + eyeY * distToWall;
+            if (Math.abs(hitX - (testX + 0.5)) > 0.46 && Math.abs(hitY - (testY + 0.5)) > 0.46) {
+              hitBoundary = true;
+            }
+          }
+        }
+
+        const correctedDist = distToWall * Math.cos(rayAngle - player.dir);
+        zBuffer[i] = correctedDist;
+
+        const wallHeight = Math.min(H * 1.5, H / correctedDist);
+        const wallTop = (H - wallHeight) / 2 + bobOffset;
+
+        // 強化手電筒照明衰減：遠處融入深黑，營造恐怖氣氛
+        const shade = Math.max(0.06, Math.pow(1 - Math.min(1, correctedDist / 12), 1.4));
+
+        if (wallType === 2) {
+          // 綠色出口閘門自帶發光效果
+          const glow = Math.max(0.35, shade);
+          ctx.fillStyle = `rgb(${Math.floor(20 * glow)}, ${Math.floor(240 * glow)}, ${Math.floor(120 * glow)})`;
+        } else if (hitBoundary) {
+          ctx.fillStyle = `rgb(${Math.floor(20 * shade)}, ${Math.floor(30 * shade)}, ${Math.floor(45 * shade)})`;
+        } else {
+          ctx.fillStyle = `rgb(${Math.floor(215 * shade)}, ${Math.floor(225 * shade)}, ${Math.floor(235 * shade)})`;
+        }
+        ctx.fillRect(i * stripWidth, wallTop, stripWidth + 1, wallHeight);
+
+        if (wallType === 1 && !hitBoundary) {
+          ctx.fillStyle = `rgb(0, ${Math.floor(145 * shade)}, ${Math.floor(95 * shade)})`;
+          ctx.fillRect(i * stripWidth, wallTop + wallHeight * 0.46, stripWidth + 1, wallHeight * 0.08);
+        }
+      }
+
+      // 渲染場景物件（悠遊卡 + 紫色迷因護盾 + Nextbot 照片）
+      const sprites = [];
+      cards.forEach(c => { if (!c.taken) sprites.push({ x: c.x, y: c.y, type: 'card' }); });
+      powerups.forEach(p => { if (!p.taken) sprites.push({ x: p.x, y: p.y, type: 'powerup' }); });
+      sprites.push({ x: bot.x, y: bot.y, type: 'bot' });
+
+      sprites.sort((a, b) => Math.hypot(player.x - b.x, player.y - b.y) - Math.hypot(player.x - a.x, player.y - a.y));
+
+      sprites.forEach(sp => {
+        const dx = sp.x - player.x;
+        const dy = sp.y - player.y;
+        const dist = Math.hypot(dx, dy);
+
+        let spriteAngle = Math.atan2(dy, dx) - player.dir;
+        while (spriteAngle < -Math.PI) spriteAngle += Math.PI * 2;
+        while (spriteAngle > Math.PI) spriteAngle -= Math.PI * 2;
+
+        if (Math.abs(spriteAngle) < FOV * 0.85 && dist > 0.2) {
+          const screenX = (0.5 * (spriteAngle / (FOV / 2)) + 0.5) * W;
+          const spriteSize = sp.type === 'bot' ? (H / dist) * 0.94 : (H / dist) * 0.45;
+          const spriteTop = (sp.type === 'bot' ? (H - spriteSize) / 2 : (H / 2) + (H / dist) * 0.08) + bobOffset;
+          const leftEdge = screenX - spriteSize / 2;
+
+          if (sp.type === 'bot' && isBotImgLoaded) {
+            const jitterX = (dist < 3.5 || bot.stunTimer > 0) ? (Math.random() - 0.5) * 14 : 0;
+            const startStripe = Math.max(0, Math.floor((leftEdge + jitterX) / stripWidth));
+            const endStripe = Math.min(numRays - 1, Math.floor((leftEdge + jitterX + spriteSize) / stripWidth));
+
+            for (let s = startStripe; s <= endStripe; s++) {
+              if (dist < zBuffer[s]) {
+                const texRatio = ((s * stripWidth) - (leftEdge + jitterX)) / spriteSize;
+                const sx = Math.max(0, Math.min(botImg.width - 1, texRatio * botImg.width));
+                ctx.drawImage(
+                  botImg,
+                  sx, 0, Math.max(1, botImg.width / (spriteSize / stripWidth)), botImg.height,
+                  s * stripWidth, spriteTop, stripWidth + 0.5, spriteSize
+                );
+              }
+            }
+          } else if (sp.type === 'card' || sp.type === 'powerup') {
+            const rayIdx = Math.floor(screenX / stripWidth);
+            if (rayIdx >= 0 && rayIdx < numRays && dist < zBuffer[rayIdx]) {
+              ctx.fillStyle = sp.type === 'card' ? "#0284c7" : "#7c3aed";
+              ctx.strokeStyle = "#ffffff";
+              ctx.lineWidth = 2;
+              ctx.fillRect(leftEdge, spriteTop, spriteSize, spriteSize * 0.65);
+              ctx.strokeRect(leftEdge, spriteTop, spriteSize, spriteSize * 0.65);
+              ctx.fillStyle = "#fff";
+              ctx.font = `bold ${Math.max(14, Math.floor(spriteSize * 0.35))}px sans-serif`;
+              ctx.fillText(sp.type === 'card' ? "💳" : "🦵", screenX - spriteSize * 0.22, spriteTop + spriteSize * 0.46);
+            }
+          }
+        }
+      });
+
+      // 衝刺時畫面四周出現疾風速度線
+      if (keys['shift'] && player.stamina > 5 && (keys['w'] || keys['a'] || keys['s'] || keys['d'])) {
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+        ctx.lineWidth = 2;
+        for (let k = 0; k < 14; k++) {
+          const angle = (k / 14) * Math.PI * 2 + Math.random() * 0.2;
+          ctx.beginPath();
+          ctx.moveTo(W / 2 + Math.cos(angle) * (W * 0.32), H / 2 + Math.sin(angle) * (H * 0.32));
+          ctx.lineTo(W / 2 + Math.cos(angle) * (W * 0.55), H / 2 + Math.sin(angle) * (H * 0.55));
+          ctx.stroke();
+        }
+      }
+
+      drawMinimap();
+    }
+
+    function drawMinimap() {
+      const scale = 10;
+      const offsetX = canvas.width - 16 * scale - 20;
+      const offsetY = 68;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.fillRect(offsetX - 5, offsetY - 5, 16 * scale + 10, 13 * scale + 10);
+
+      for (let y = 0; y < 13; y++) {
+        for (let x = 0; x < 16; x++) {
+          if (worldMap[y][x] === 1) ctx.fillStyle = "#64748b";
+          else if (worldMap[y][x] === 2) ctx.fillStyle = "#22c55e";
+          else ctx.fillStyle = "#0f172a";
+          ctx.fillRect(offsetX + x * scale, offsetY + y * scale, scale - 1, scale - 1);
+        }
+      }
+
+      // 水藍色悠遊卡光點
+      cards.forEach(c => {
+        if (!c.taken) {
+          ctx.fillStyle = "#38bdf8";
+          ctx.fillRect(offsetX + c.x * scale - 3, offsetY + c.y * scale - 3, 6, 6);
+        }
+      });
+
+      // 紫色無影腳護盾光點
+      powerups.forEach(p => {
+        if (!p.taken) {
+          ctx.fillStyle = "#c084fc";
+          ctx.fillRect(offsetX + p.x * scale - 3, offsetY + p.y * scale - 3, 6, 6);
+        }
+      });
+
+      // 玩家白點
+      const px = offsetX + player.x * scale;
+      const py = offsetY + player.y * scale;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + Math.cos(player.dir) * 14, py + Math.sin(player.dir) * 14);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+
+      // 追趕者紅點
+      ctx.fillStyle = bot.stunTimer > 0 ? "#a855f7" : "#ef4444";
+      ctx.beginPath(); ctx.arc(offsetX + bot.x * scale, offsetY + bot.y * scale, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function loop() {
+      if (!gameRunning) return;
+      update();
+      render();
+      animId = requestAnimationFrame(loop);
+    }
+
+    function endGame(isWin) {
+      gameRunning = false;
+      stopChaseAudio();
+      cancelAnimationFrame(animId);
+      if (document.pointerLockElement === canvas) document.exitPointerLock?.();
+      const overlay = document.getElementById('overlayScreen');
+      overlay.classList.remove('hidden');
+
+      if (isWin) {
+        playBeep(880, 0.3, 'triangle', 0.3);
+        document.getElementById('overlayTitle').style.color = "#4ade80";
+        document.getElementById('overlayTitle').textContent = "🎉 成功刷卡出站！逃生成功！";
+        document.getElementById('overlayDesc').textContent = "你集齊了 5 張悠遊卡，成功甩開「捷運怪人」的糾纏！";
+      } else {
+        playBeep(140, 0.4, 'sawtooth', 0.35);
+        document.getElementById('overlayTitle').style.color = "#ef4444";
+        document.getElementById('overlayTitle').textContent = "💀 「我的妹妹叫做許婷會！」";
+        document.getElementById('overlayDesc').textContent = "你在捷運地下街被追個正著！善用紫色無影腳護盾與 Shift 衝刺再試一次！";
+      }
+      document.getElementById('startBtn').textContent = "↻ 再挑戰一次";
+    }
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+      resetGame();
+      gameRunning = true;
+      document.getElementById('overlayScreen').classList.add('hidden');
+      canvas.requestPointerLock?.();
+      startChaseAudio();
+      loop();
+    });
+
+    resetGame();
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,419 @@
+// 1. 捷運路線基本設定（用來產生第一個下拉選單與標記顏色）
+const mrtLines = [
+  { id: "R", name: "淡水信義線 (紅線)", color: "#E3002C" },
+  { id: "G", name: "松山新店線 (綠線)", color: "#008659" },
+  { id: "BL", name: "板南線 (藍線)", color: "#0070BD" },
+  { id: "BR", name: "文湖線 (棕線)", color: "#C48C31" },
+  { id: "O", name: "中和新蘆線 (橘線)", color: "#F8B61C" }
+];
+
+// 2. 精選站點與周邊景點資料（你們之後主要修改這裡！）
+const mrtStations = [
+    //1.淡水信義線
+    {
+    id: "R15",
+    lineId: "R", // 對應上方 mrtLines 的 id
+    lineName: "淡水信義線",
+    stationName: "劍潭站",
+    lat: 25.085516, // 緯度（可從 Google Maps 右鍵複製）
+    lng: 121.525332, // 經度
+    category: ["古蹟","歷史街區", "藝文與公園"], // 分類：可填 "古蹟"、"博物館" 或 "捷運站特色"
+    attractionName: "士林觀光夜市＆臺北表演藝術中心",
+    description: "台北最具規模的夜市之一，大腸包小腸、豪大大雞排與藥燉排骨等美食聞名國際；一旁的臺北表演藝術中心以獨特的銀色「巨型球體」造型成為最新建築地標。",
+    stationFeature: "車站建築極具辨識度，採用無柱懸吊式鋼索結構打造出如「龍舟」般的屋頂造型，曾獲得多項建築設計大獎。",
+    tags: ["#夜市美食", "#前衛建築", "#夜生活"],
+    image: "https://www.taiwan.net.tw/att/1/big_scenic_spots/pic_154_14.jpg", // 可換成你們自己的圖片網址或本地路徑 (如: images/cks.jpg)
+    imageSource: "交通部觀光署"
+  },
+  {
+    id: "R14",
+    lineId: "R", // 對應上方 mrtLines 的 id
+    lineName: "淡水信義線",
+    stationName: "圓山站",
+    lat: 25.071416, // 緯度（可從 Google Maps 右鍵複製）
+    lng: 121.520101, // 經度
+    category: ["博物館","歷史街區", "藝文與公園"], // 分類：可填 "古蹟"、"博物館" 或 "捷運站特色"
+    attractionName: "花博公園爭艷館＆臺北市立美術館＆圓山大飯店",
+    description: "結合大型戶外綠地與藝文展館，週末常舉辦農夫市集、創意手作市集與音樂演出；步行可達台灣首座公立現代美術館（北美館），夜晚還能遠眺宮殿式建築圓山大飯店。",
+    stationFeature: "出站即進入廣闊的花博園區，車站下方設有寬敞的半戶外廊道，常作為街頭藝人表演與小型展覽空間。",
+    tags: ["#文創市集", "#當代藝術", "#親子放電"],
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-2MrVr03eAkN7aBKEMqTHo-p2OUZzOMBUHnKtxc9YsA&s=10", // 可換成你們自己的圖片網址或本地路徑 (如: images/cks.jpg)
+    imageSource: "山富旅遊部落格"
+  },
+  {
+    id: "R28",
+    lineId: "R", // 對應上方 mrtLines 的 id
+    lineName: "淡水信義線",
+    stationName: "淡水站",
+    lat: 25.168661, // 緯度（可從 Google Maps 右鍵複製）
+    lng: 121.445802, // 經度
+    category: ["古蹟","歷史街區", "藝文與公園"], // 分類：可填 "古蹟"、"博物館" 或 "捷運站特色"
+    attractionName: "淡水老街＆紅毛城＆漁人碼頭",
+    description: "擁有獨特的山海河港景觀，沿著河岸漫步可品嚐阿給、鐵蛋、魚丸湯等傳統小吃；鄰近的紅毛城與小白宮見證了大航海時代至清末的歷史軌跡，傍晚時分更是欣賞淡水暮色的絕佳去處。",
+    stationFeature: "紅線北端終點站，車站外觀融合紅磚與斜屋頂設計，呼應淡水傳統建築風格；出站即為寬敞的河岸廣場與老街入口。",
+    tags: ["#海港夕陽", "#歷史古蹟", "#在地美食"],
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSmFJk_5gKckGN6Vp0jBZMn-HX7PqNlt_-_gx-1eA8gkA&s=10", // 可換成你們自己的圖片網址或本地路徑 (如: images/cks.jpg)
+    imageSource: "臺北旅遊網"
+  },
+  {
+    id: "R11",
+    lineId: "R", // 對應上方 mrtLines 的 id
+    lineName: "淡水信義線",
+    stationName: "中山站",
+    lat: 25.053002, // 緯度（可從 Google Maps 右鍵複製）
+    lng: 121.520370, // 經度
+    category: ["古蹟", "藝文與公園"], // 分類：可填 "古蹟"、"博物館" 或 "捷運站特色"
+    attractionName: "誠品生活南西＆台北當代藝術館（MOCA）",
+    description: "結合大型百貨商圈與紅磚古蹟校舍改建的當代藝術館，展現新舊交融的都會魅力，美食餐廳林立，是台北最具代表性的流行文化與逛街中心之一。",
+    stationFeature: "與松山新店線交會，擁有寬敞的「中山地下書街」，提供結合閱讀、藝文展覽與逛街的舒適地下步行空間。",
+    tags: ["#時尚購物", "#當代藝術", "#潮流地標"],
+    image: "https://www.moca.taipei/upload/2024_03_113/20240311104825jltf8iDrb1.jpg", // 可換成你們自己的圖片網址或本地路徑 (如: images/cks.jpg)
+    imageSource: "台北當代藝術館"
+  },
+  {
+    id: "R10",
+    lineId: "R", // 對應上方 mrtLines 的 id
+    lineName: "淡水信義線",
+    stationName: "台北車站",
+    lat: 25.047695, // 緯度（可從 Google Maps 右鍵複製）
+    lng: 121.517044, // 經度
+    category: ["古蹟","歷史街區", "藝文與公園"], // 分類：可填 "古蹟"、"博物館" 或 "捷運站特色"
+    attractionName: "國立臺灣博物館＆二二八和平公園＆京站時尚廣場",
+    description: "台灣最重要的交通心臟，周邊步行可達新古典主義建築風格的國立臺灣博物館與綠樹成蔭的二二八和平公園，地下街與商場更提供全天候的餐飲與購物選擇。",
+    stationFeature: "三鐵共構（高鐵、台鐵、捷運）及機場捷運交會點，擁有全台最龐大的地下街與連通道系統。",
+    tags: ["#交通樞紐", "#古蹟建築", "#購物中心"],
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRb6IlHaDhUmw8KN4tU1n7Qml39XIodvfxkPrzy1Cvtsg&s=10", // 可換成你們自己的圖片網址或本地路徑 (如: images/cks.jpg)
+    imageSource: "臺北旅遊網"
+  },
+  {
+    id: "R08",
+    lineId: "R", // 對應上方 mrtLines 的 id
+    lineName: "淡水信義線",
+    stationName: "中正紀念堂站",
+    lat: 25.034244, // 緯度（可從 Google Maps 右鍵複製）
+    lng: 121.517419, // 經度
+    category: ["古蹟", "藝文與公園"], // 分類：可填 "古蹟"、"博物館" 或 "捷運站特色"
+    attractionName: "國立中正紀念堂＆國家兩廳院",
+    description: "宏偉的藍瓦白牆紀念堂與中國傳統宮殿式建築的國家戲劇院、音樂廳，圍繞著廣闊的自由廣場；除了每日定時的衛兵交接儀式與豐富的國際藝文演出外，對稱建築與廣大廣場也是熱門攝影與散步勝地。",
+    stationFeature: "與松山新店線平行轉乘，站內裝潢融入傳統文化元素，出口通道直通兩廳院地下停車場與廣場周邊。",
+    tags: ["#歷史地標", "#文藝展演", "#適合拍照"],
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSP8bWruXm7Vswz3xvnutZgKrIWvg6U7WQ2vmiH-WyClA&s=10", // 可換成你們自己的圖片網址或本地路徑 (如: images/cks.jpg)
+    imageSource: "維基百科"
+  },
+  {
+    id: "R03",
+    lineId: "R", // 對應上方 mrtLines 的 id
+    lineName: "淡水信義線",
+    stationName: "台北101/世貿站",
+    lat: 25.033239, // 緯度（可從 Google Maps 右鍵複製）
+    lng: 121.564460, // 經度
+    category: ["歷史街區", "藝文與公園"], // 分類：可填 "古蹟"、"博物館" 或 "捷運站特色"
+    attractionName: "台北101觀景台＆四四南村＆台北世貿中心",
+    description: "曾為世界第一高樓的台北101擁有高空觀景台與頂級購物中心；對面的「四四南村」則保留台北市首座眷村建築群，與現代摩天大樓形成強烈視覺對比，是必拍的經典角度。",
+    stationFeature: "站內設有大型公共藝術《相遇時刻》，透過翻牌機械裝置呈現數位藝術；出口直通台北101地下美食街與世貿展覽館。",
+    tags: ["#世界地標", "#眷村文創", "#國際展覽"],
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQNwtrU4j1ghcMeMitjtezGkQtCIR8j3VZwhm9WzRkqDw&s=10", // 可換成你們自己的圖片網址或本地路徑 (如: images/cks.jpg)
+    imageSource: "網路溫度計"
+  },
+  //2.松山新店線
+  {
+    id: "G13",
+    lineId: "G",
+    lineName: "松山新店線",
+    stationName: "北門站",
+    lat: 25.0494,
+    lng: 121.5105,
+    category: "古蹟",
+    attractionName: "北門（承恩門） ＆ 鐵道部園區 ＆ 大稻埕迪化街",
+    description: "出站即見建於 1884 年的北門（承恩門），是台北府城五大城門中唯一完整保留清代原貌的閩南式碉堡城門。周邊宛如露天建築博物館，步行 5 分鐘內可一次收集日治時期的台北郵局、總督府交通局鐵道部園區與撫臺街洋樓；往北跨進大稻埕與迪化街，還能品嚐慈聖宮廟口排骨湯與永樂市場旗魚米粉等老台北經典早午餐。",
+    stationFeature: "北門站本身就是一座「地下考古博物館」！當年施工開挖時意外發現清代劉銘傳時期興建的「臺北機器局」遺構與古牆基，北捷乾脆將 B1 連通層地板改造成透明玻璃展示坑，原汁原味展出血汗挖出的古磚牆、排水管與清代日用品，讓乘客每天低頭走過就能與一百多年前的台北城對望。",
+    tags: ["#地下考古現場", "#清代機器局遺址", "#台北西區門戶","古蹟控必訪"],
+    image: "https://www.phototravel.tw/wp-content/uploads/2022/06/DSC_0976-1536x1024.jpg",
+    imageSource: "PHOTOTRAVEL.tw"
+  },
+  {
+    id: "G08",
+    lineId: "G",
+    lineName: "松山新店線",
+    stationName: "台電大樓站",
+    lat: 25.020621,
+    lng: 121.528286,
+    category: ["夜市", "歷史街區", "藝文與公園"],
+    attractionName: "台灣電力公司總管理處 ＆ 紀州庵文學森林 ＆ 師大夜市",
+    description: "台電總管理處辦公大樓是全台灣第一棟突破百公尺的摩天大樓。往汀州路與同安街方向步行，則能走進日治時期高級料亭遺址「紀州庵文學森林」與「客家文化主題公園」感受老屋文青氣息；夜晚轉進師大夜市與溫州街巷弄，燈籠滷味、生煎包與特色咖啡廳更是療癒通勤厭世感的必備美食。",
+    stationFeature: "這站是無數大學生、通勤族早八遲到邊緣的惡夢！由於站內設有袋狀軌，北捷為加密市中心班距，將部分區間車終點設在此站。每當跑馬燈跳出「台電大樓」被迫下車等下一班車時，「只差一站卻像隔了整個銀河」的無奈就是大家最深的集體記憶。",
+    tags: ["#台科通勤族永遠的痛", "#終點站詛咒", "#深夜食堂"],
+    image: "https://cdn2.ettoday.net/images/1996/d1996112.jpg",
+    imageSource: "東森新聞雲"
+  },
+  {
+    id: "G19",
+    lineId: "G",
+    lineName: "松山新店線",
+    stationName: "松山站",
+    lat: 25.050021,
+    lng: 121.577463,
+    category: ["夜市", "古蹟", "歷史街區"],
+    attractionName: "饒河街觀光夜市 ＆ 松山慈祐宮 ＆ 彩虹橋",
+    description: "松山舊稱「錫口」，清代曾是基隆河水運極為繁盛的河港重鎮。出口旁的松山慈祐宮創建於 1753 年，擁有超過兩百七十年歷史，六層樓高的宮殿剪黏工藝極為華麗。緊鄰廟旁的饒河街觀光夜市更是國際級美食戰區，從入口處酥脆爆汁的福州世祖胡椒餅到暖胃的陳董藥燉排骨，一路吃到彩虹橋畔吹河風再適合不過。",
+    stationFeature: "與台鐵共構的松山站以「光之慶典」為建築主題，大廳天花板懸掛著巨型公共藝術《河流彎曲之處，域見繁花光穹》。這座由數萬顆 LED 燈組成的立體光雕穹頂，會隨時間變幻出煙火、花朵綻放與水波流動的璀璨光影，華麗重現當年錫口河岸的燈火繁華。",
+    tags: ["#從古早渡船頭變身光之慶典", "#台鐵共構大站", "#宵夜罪惡感製造機"],
+    image: "https://i0.wp.com/farm6.static.flickr.com/5548/31387910131_8e1eca74f1_b.jpg?w=1100&quality=100",
+    imageSource: "Journey.tw"
+  },
+  {
+    id: "G01",
+    lineId: "G",
+    lineName: "松山新店線",
+    stationName: "新店站",
+    lat: 24.958059,
+    lng: 121.537521,
+    category: "藝文與公園",
+    attractionName: "碧潭風景特定區 ＆ 碧潭吊橋 ＆ 和美山自然步道",
+    description: "站旁的碧潭自古便是「台灣八景十二勝」之一，橫跨新店溪的碧潭吊橋建於 1937 年，至今仍保留全台少見的鎢鋼球軸承設計。走過吊橋西岸可挑戰擁有豐富螢火蟲與蕨類生態的和美山自然步道，東岸則有水岸餐廳與天鵝船碼頭；運動完往光明街走幾步，還能大啖北鴨鴨肉羹、勇伯米粉湯與一碗小羊肉。",
+    stationFeature: "作為松山新店線的南端終點站，新店站採用與周邊山林融合的挑高與共構設計，站內公共藝術以新店溪水波與自然生態為核心意象，真正實現「出站即風景」的渡假感；近年碧潭東岸廣場更常舉辦巨型水舞秀與幾米月亮等大型地景藝術，讓捷運終點站化身為台北人週末放鬆的後花園。",
+    tags: ["#綠線終點的山水渡假村", "#踩天鵝船聖地", "#出站即風景", "#健行美食一日遊"],
+    image: "https://live.staticflickr.com/65535/49018300946_6c658b7ea9_b.jpg",
+    imageSource: "SUNSHINE"
+  },
+  //3.板南線
+  {
+    id: "BL10",
+    lineId: "BL",
+    lineName: "板南線",
+    stationName: "龍山寺站",
+    lat: 25.035428,
+    lng: 121.501688,
+    category: ["古蹟", "歷史街區", "藝文與公園"],
+    attractionName: "剝皮寮歷史街區＆艋舺龍山寺",
+    description: "<strong>剝皮寮歷史街區</strong>-保存了清代至日治時期的傳統街屋與紅磚拱廊，透過空間活化定期舉辦文化特展與藝文導覽。\n<strong>艋舺龍山寺</strong>-則為國定古蹟，展現精湛的交趾陶、木雕工藝與傳統祭典文化，兩處共同構築萬華深厚的歷史信仰核心。",
+    stationFeature: "龍山寺站以「艋舺文化」與「傳統廟宇意象」融入站體空間設計，站內設有結合民俗信仰與平安祈福意涵的公共藝術作品，出入口建築與地下街也呼應周邊老城區風貌，讓旅客一出站便能感受到濃厚的古蹟街區氛圍。",
+    tags: ["#歷史街區", "#百年古剎", "#傳統建築"],
+    image: "https://image.cdn-eztravel.com.tw/OyoORgSjU5vWWWEOLSOLzl0DuUzlftBf_q-NCkc6TQA/g:ce/aHR0cHM6Ly92YWNhdGlvbi5jZG4tZXp0cmF2ZWwuY29tLnR3L2ltZy9WRFIvVFAxXzcwNTg2MDc3My5qcGc.jpg",
+    imageSource: "易遊網"
+  },
+ {
+    id: "BL11",
+    lineId: "BL",
+    lineName: "板南線",
+    stationName: "西門站",
+    lat: 25.042283,
+    lng: 121.508312,
+    category: "古蹟",
+    attractionName: "西門紅樓 ＆ 西門町商圈",
+    description: "西門紅樓作為國際文化觀光地標，除了持續強化周邊空間的合作，整合本身古蹟再造的觀光優勢及產官學界的資源，進行不同產業與類型的展演及交流呈現城西文化厚度與特色，擴大並提升市民與遊客的生活體驗。",
+    stationFeature: "西門紅樓是台灣第一座官方興建的公營市場，亦是全台所保存最古老完整的古蹟市場建築物。自2008年起，文化局交由文基會以文創平台推廣形式，振興西門町街區發展目標，形塑成現今臺北市甚至是台灣指標性的文創據點。",
+    tags: ["#歷史地標", "#藝文展演", "#適合拍照"],
+    image: "https://upload.wikimedia.org/wikipedia/commons/f/f0/%E7%B4%85%E6%A8%93%E5%A4%9C%E8%89%B2.jpg?utm_source=zh.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+    imageSource: "維基百科"
+  },
+  {
+    id: "BL13",
+    lineId: "BL",
+    lineName: "板南線",
+    stationName: "善導寺站",
+    lat: 25.044957,
+    lng: 121.523354,
+    category: ["藝文與公園"],
+    attractionName: "華山1914文化創意產業園區 ＆ 阜杭豆漿（華山市場）",
+    description: "華山1914文化創意產業園區由日治時期舊酒廠轉型而成，保留紅磚建築與工業風倉庫，全年舉辦大型特展、表演藝術與週末市集；鄰近華山市場內的阜杭豆漿則以傳統炭火貼爐燒餅與厚實豆漿聞名，是台北最具代表性的排隊早點地標。",
+    stationFeature: "善導寺站地處中正區行政與文教核心交會帶，站體動線緊密串聯行政機關、大專院校與藝文商圈，車站空間簡潔明亮，平日通勤與假日看展人潮在此自然分流，展現台北都會生活與藝文休閒並存的節奏。",
+    tags: ["#文創園區", "#藝文展演", "#在地美食"],
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSXr-bl_LOYRtdw7suxG0mNZpklwJwzWqnI5EPfmj0o8gIeCWk8rvWrhqI&s=10",
+    imageSource: "台灣PaPaGo"
+  },
+  {
+    id: "BL17",
+    lineId: "BL",
+    lineName: "板南線",
+    stationName: "國父紀念館站",
+    lat: 25.041497,
+    lng: 121.557620,
+    category: ["藝文與公園", "歷史街區"],
+    attractionName: "松山文創園區 ＆ 臺北大巨蛋",
+    description: "松山文創園區前身為松山菸廠，以現代主義風格古蹟建築結合原創設計與工藝策展，打造出台北重要的文化聚落；緊鄰的臺北大巨蛋則為台灣首座室內大型巨蛋體育館，引進國際級體育賽事與大型演唱會，帶動周邊觀光活力。",
+    stationFeature: "國父紀念館站為因應大型賽事與演唱會人潮，站內擁有寬敞的穿堂層、加寬驗票閘門與分流引導設計，並設有結合建築與都會節奏的公共藝術，5號出口更直接銜接臺北大巨蛋與松菸文化體育園區動線，是板南線重要的活動疏運樞紐。",
+    tags: ["#設計展覽", "#文創聚落", "#大型場館"],
+    image: "https://www.wdragons.com/wp-content/uploads/2024/03/%E5%A4%A7%E5%B7%A8%E8%9B%8B%E5%9C%96-1.jpg",
+    imageSource: "味全龍官方網站"
+  },
+  {
+    id: "BL22",
+    lineId: "BL",
+    lineName: "板南線",
+    stationName: "南港站",
+    lat: 25.052611,
+    lng: 121.607753,
+    category: ["藝文與公園", "歷史街區"],
+    attractionName: "臺北流行音樂中心 ＆ 瓶蓋工廠台北製造所",
+    description: "臺北流行音樂中心以台灣山岳意象打造未來感建築，整合表演廳與文化館推動流行音樂演出與策展；瓶蓋工廠台北製造所則活化日治時期廠房的檜木屋架空間，結合職人手作工坊與主題市集，展現南港從工業轉型文創的新風貌。",
+    stationFeature: "南港站是台北捷運著名的「幾米主題車站」，站內月台、穿堂與樓梯牆面嵌入多幅放大燒製於琺瑯板的《地下鐵》繪本大型彩色壁畫，將童趣與詩意融入通勤空間，同時具備三鐵共構的交通樞紐優勢。",
+    tags: ["#流行音樂", "#歷史倉庫", "#文創市集"],
+    image: "https://www.settour.com.tw/ss_img/poi/20220527/998cbec3-7b86-4f8c-94a4-0029cd18add9.jpg",
+    imageSource: "東南旅遊"
+  },
+  {
+    id: "BL06",
+    lineId: "BL",
+    lineName: "板南線",
+    stationName: "府中站",
+    lat: 25.008706,
+    lng: 121.459417,
+    category: ["古蹟", "歷史街區"],
+    attractionName: "林本源園邸（板橋林家花園） ＆ 府中15",
+    description: "林本源園邸為台灣保存最完整的清代園林建築代表，亭台樓閣、假山流水與漏窗雕飾精巧細膩；府中15則作為新北市重要的紀錄片與影音藝術基地，定期推出主題影展、動畫特展與講座，在板橋舊城區交織出古今對話的風貌。",
+    stationFeature: "府中站採高架與地下轉折設計並擁有挑高開放的穿堂空間，站內垂直動線挑空區懸掛著結合電腦程式與LED字幕機的互動公共藝術《空間之詩》，旅客可透過文字互動參與創作，讓捷運站成為融合科技感與人文氣息的公共空間。",
+    tags: ["#古蹟庭園", "#傳統建築", "#影音藝術"],
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT0Tp8AVNo6xvvhAK5yhN5MWIHsOQ9RRud6DhWFm0wHJCPW0PIq2T--59s&s=10",
+    imageSource: "新北市觀光旅遊網"
+  },
+  //4.文湖線
+  {
+    id: "BR01",
+    lineId: "BR",
+    lineName: "文湖線",
+    stationName: "動物園站",
+    lat: 24.998350,
+    lng: 121.579529,
+    category: ["藝文與公園"],
+    attractionName: "臺北市立動物園 ＆ 貓空纜車動物園站",
+    description: "臺北市立動物園是亞洲規模最大的動物園之一，依地理環境規劃多樣生態展示區，致力於動物保育與環境教育；緊鄰的貓空纜車動物園站則可搭乘纜車一路爬升至貓空茶區，沿途俯瞰台北盆地與山林景致，是結合生態與休閒的熱門路線。",
+    stationFeature: "動物園站是文湖線南端終點站，也是台北捷運早期具代表性的高架車站之一，站體採挑高開放式頂棚與大跨距鋼構設計，月台視野開闊且通風良好，出站廣場寬敞並設有動物意象裝置，展現濃厚的休閒觀光起點氛圍。",
+    tags: ["#親子出遊", "#生態保育", "#高空纜車"],
+    image: "https://www.travel.taipei/image/374685/?r=1685580696842",
+    imageSource: "台北旅遊網"
+  },
+  {
+    id: "BR15",
+    lineId: "BR",
+    lineName: "文湖線",
+    stationName: "劍南路站",
+    lat: 25.084920,
+    lng: 121.555239,
+    category: ["藝文與公園"],
+    attractionName: "美麗華百樂園 ＆ 大直典華與水岸商場街區",
+    description: "美麗華百樂園結合大型購物商場、影城與高空摩天輪，夜晚燈光秀更是台北經典浪漫地標；周邊的大直商場街區與水岸公園則匯集異國餐廳與現代建築群，提供兼具購物、美食與河濱散步的都會生活體驗。",
+    stationFeature: "劍南路站採高架側式月台設計，車站立面以簡潔現代的幾何線條與大面積採光玻璃打造，月台層可遠眺大直山景與美麗華摩天輪輪廓，展現文湖線高架段獨有的城市天際線視野。",
+    tags: ["#摩天輪地標", "#夜景約會", "#都會購物"],
+    image: "https://img.ltn.com.tw/Upload/house/page/2016/12/12/161212-306-2-h2glR.jpg",
+    imageSource: "自由時報"
+  },
+  {
+    id: "BR14",
+    lineId: "BR",
+    lineName: "文湖線",
+    stationName: "大直站",
+    lat: 25.079994,
+    lng: 121.547122,
+    category: ["藝文與公園", "博物館"],
+    attractionName: "國立故宮博物院 ＆ 大直橋與河濱公園",
+    description: "從大直站轉乘公車可輕鬆抵達世界級博物館「國立故宮博物院」，欣賞珍貴華夏文物與特展；站點周邊的大直橋以獨特釣竿式斜張橋造型橫跨基隆河，搭配迎風河濱公園的寬闊綠地與單車道，成為市民假日運動與賞景的好去處。",
+    stationFeature: "大直站為文湖線少數的地下化車站，月台設於地下二層並採用清爽明亮的現代設計，站內通道設有融合水岸律動與自然意象的公共藝術作品，為地下空間增添流動感與視覺層次。",
+    tags: ["#國寶文物", "#地標橋梁", "#河濱單車"],
+    image: "https://www.taiwan.net.tw/att/1/big_scenic_spots/pic_74_4.jpg",
+    imageSource: "交通部觀光署"
+  },
+  {
+    id: "BR12",
+    lineId: "BR",
+    lineName: "文湖線",
+    stationName: "中山國中站",
+    lat: 25.061018,
+    lng: 121.544170,
+    category: ["藝文與公園", "歷史街區"],
+    attractionName: "榮星花園公園 ＆ 民生社區林蔭街區",
+    description: "榮星花園公園擁有大面積草坪、生態池與親水設施，每年春夏之交更能在市中心欣賞到復育螢火蟲；鄰近的民生社區以整齊棋盤式林蔭大道聞名，巷弄內聚集眾多風格咖啡館、選物店與烘焙坊，散發悠閒的生活美學。",
+    stationFeature: "中山國中站為木柵線時期即啟用的經典高架車站，高架軌道沿復興北路延伸，站體結構緊湊且與周邊住宅、辦公商圈緊密相鄰，乘車行經此段時可從高處俯瞰台北街廓與林蔭路樹，極具日常通勤的都市風景感。",
+    tags: ["#城市綠洲", "#生態賞螢", "#文青咖啡"],
+    image: "https://www-ws.gov.taipei/001/Upload/348/relpic/10162/9469038/33b80be9-f9d5-4f01-8149-acf8b3bb269f.jpg",
+    imageSource: "台北市政府工務局"
+  },
+  {
+    id: "BR08",
+    lineId: "BR",
+    lineName: "文湖線",
+    stationName: "科技大樓站",
+    lat: 25.026307,
+    lng: 121.543423,
+    category: ["藝文與公園", "歷史街區"],
+    attractionName: "大安森林公園 ＆ 國立臺灣大學",
+    description: "大安森林公園擁有廣闊林蔭草坪、生態池與露天音樂台，是台北市中心難得的自然綠洲；緊鄰的臺大周邊商圈則聚集特色書店、平價美食與咖啡館，濃厚的人文與學術氣息吸引許多學生與市民日常造訪。",
+    stationFeature: "科技大樓站採經典高架島式月台設計，車站頂棚以優雅的弧形鋼構與半透明採光罩打造，出入口與復興南路林蔭大道自然融合，乘車進出站時能同時感受高架視野與街道綠意。",
+    tags: ["#都市綠地", "#學府商圈", "#建築美學"],
+    image: "https://www.taiwan.net.tw/att/1/big_scenic_spots/pic_R20_3.jpg",
+    imageSource: "交通部觀光署"
+  },
+  //5.中和新蘆線
+  {
+    id: "O01",
+    lineId: "O",
+    lineName: "中和新蘆線",
+    stationName: "南勢角站",
+    lat: 24.990346,
+    lng: 121.509013,
+    category: ["古蹟", "夜市", "歷史街區"],
+    attractionName: "緬甸街(華新街)＆烘爐地南山福德宮＆圓通禪寺",
+    description: "<strong>緬甸街(華新街)</strong>-為全台最大緬甸華僑聚落，早上有傳統早市，可以購買到許多特色香料或食材。街道保有緬甸茶館文化與南傳佛教信仰特色，還融合了南洋的各式美食，包含緬甸奶茶、巴巴絲、魚湯麵。\n<strong>烘爐地南山福德宮</strong>-位於南勢角山腳下，擁有巨大的土地公神。如今廟身保留舊石廟，成為廟中廟。夜晚時還可眺望大台北地區與台北101，是台北著名的夜景與求財勝地（需轉乘公車或計程車上山）。\n<strong>圓通禪寺</strong>-建於1926年日治時期的清幽山寺，是歷時51年完工的直轄市定古蹟。其融合了日式黑瓦與仿唐式輪廓，並融入羅馬柱與仿巴洛克神龕等元素，整體依山而建、石材與山景相融。寺後有「一線天」天然岩壁奇景與登山步道，環境靜謐好走。",
+    stationFeature: "前身為「運煤火車站」，曾經為台鐵「中和線」終點站。拆除改建後，現車站本身深入地下四層，地上則與19層高的聯開大樓共構。進入車站也可發現，月臺至大廳為挑高式空間設計，站內在挑高的天花板及牆面還充滿了公共藝術。",
+    tags: ["#歷史建築", "#土地公廟", "#異國美食","夜景"],
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRpTCDqe6Gru6yVasOJeBhrAGj96Gnm8bVqe_vl8ql00A&s=10",
+    imageSource: "新北市觀光旅遊網"
+  },
+  {
+    id: "O04",
+    lineId: "O",
+    lineName: "中和新蘆線",
+    stationName: "頂溪站",
+    lat: 25.014615,
+    lng: 121.515572,
+    category: ["藝文與公園", "夜市"],
+    attractionName: "楊三郎美術館＆永和仁愛公園＆綠寶石河濱公園",
+    description: "<strong>楊三郎美術館</strong>-隱身在博愛街藝術街區的紅磚洋樓，館內主要展出楊三郎的油畫畫作。園區內除了有寬廣的庭園外，還有古蹟，網溪別墅以及楊三郎的畫室，房舍內珍藏眾多彌足珍貴的歷史文物。\n<strong>綠寶石河濱公園</strong>-位於新店溪畔，擁有廣闊的河岸草地與自行車道、寵物公園、運動場，傍晚時分能遠眺台北市區天際線與夕陽。是人口稠密的雙和地區極具代表性的大型河濱運動與休憩綠地。\n<strong>永和仁愛公園</strong>-雙和地區重要的都會綠地，全境佔地有5.6公頃。園區內有大片草坪、林蔭步道與音樂台，適合午後散步放鬆。\n<strong>樂華夜市</strong>-晚上也可步行或騎Youbilke前往，品嘗各式銅板美食。",
+    stationFeature: "因為永和人口密度極高，加上距離台北市僅一橋之隔，是橘線「非轉乘站」的運量冠軍。另月台設有兩座「太極」雕刻公共藝術，且因早期設計原因2號出口沒有上行的手扶梯。",
+    tags: ["#藝文綠地", "#水岸夕陽", "#靜巷美術館","#夜市"],
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-rKwgwZcJ_taRba90BehMcB-cr5_QQ7IapovNWTlD8g&s=10",
+    imageSource: "新北市觀光旅遊網"
+  },
+  {
+    id: "O09",
+    lineId: "O",
+    lineName: "中和新蘆線",
+    stationName: "行天宮站",
+    lat: 25.060804,
+    lng: 121.533123,
+    category: ["古蹟", "藝文與公園"],
+    attractionName: "行天宮＆榮星花園公園＆濱江市場",
+    description: "<strong>行天宮</strong>-主神為關聖帝君，信仰普遍受到民眾接受，是北臺灣參訪香客最多的廟宇。提倡不焚化金紙、不燒香，提供信眾乾淨的參拜環境。周邊有行天宮地下街(又稱算命街)。周邊名店傳統客家麻糬、碳烤土司。\n<strong>榮星花園公園</strong>-步行可達的大型生態公園，一座融合歐式造景歷史、濕地生態復育與親子遊憩設施的市中心大型綠地。擁有荷花池、大面積草坪與復古涼亭，每年的4～5月還能賞螢火蟲。\n<strong>濱江市場(上引水產)</strong>-緊鄰榮星花園的台北重要果菜與魚貨批發市場，並同時兼具零售功能，白天充滿生猛活力的傳統市場叫賣聲，也能逛精緻水產超市及伴手禮、至水產店體驗立吞壽司或海鮮燒烤。",
+    stationFeature: "站名的台語廣播曾特別向廟方確認讀音。興建時就已預留轉乘空間，未來將成為橘線及民生汐止線的交會轉運站。穿堂設有融合傳統廟宇建築意象、廟會活動與祈安法器元素的陶瓷公共藝術，呼應宗教人文特色。",
+    tags: ["#無煙廟宇", "#都會森林", "#海鮮市場"],
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSuD5RdosFumfkdTF-lf67PXSeSLWFEi2rxrpc4ikU3pA&s=10",
+    imageSource: "台北市政府"
+  },
+  {
+    id: "O18",
+    lineId: "O",
+    lineName: "中和新蘆線",
+    stationName: "新莊站",
+    lat: 25.036982,
+    lng: 121.452231,
+    category: ["古蹟", "藝文與公園"],
+    attractionName: "新莊慈祐宮＆文昌祠＆新月橋",
+    description: "<strong>新莊慈祐宮與文昌祠</strong>-位於三百年歷史的新莊廟街核心，慈祐宮是新莊最古老的媽祖廟，建築格局為狹長型「四進兩廊式」，融合佛、道於一堂，並保留潮州風格的大木結構與精緻剪黏，還設有傳統防火水池。武聖廟則以清代古匾與庄嚴建築聞名，為大考前祈求功名的熱門信仰中心，還是全臺文昌廟中罕見的瘟祖殿。傍晚的夜市，必吃廟口潤餅捲、糕餅店的鹹光餅，以及巷弄內的古早味肉圓與紅豆餅。\n<strong>新月橋</strong>-橫跨大漢溪的景觀行人與自行車專用橋，橋上有透明天空步道，夜晚點燈後拱形橋身倒映在水面上非常浪漫。",
+    stationFeature: "新莊早期多為紡織工廠，主題定為「飛揚的絹・編織未來」，2號出口外觀特別採用鋼管鋼纜編織網設計，站內還收藏布袋戲偶，以及傳統大鼓，把新莊三大文化資產直接搬進捷運站展示。",
+    tags: ["#百年廟街古蹟", "#文昌名祠", "#水岸光雕橋"],
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRBsRtvz7oBYi8tfeppMnd4LkFh93tQ5yYVey6YjYMjKg&s=10",
+    imageSource: "新北市觀光旅遊網"
+  },
+];
+
+// 3. 捷運冷知識（顯示在左下角，可自由新增或修改）
+const mrtTriviaList = [
+  "台北捷運每條線的進站音樂都不同！例如淡水信義線是優雅的鋼琴曲，新北投支線則有專屬的溫泉鄉主題曲。",
+  "大安森林公園站擁有下凹式庭園與環形迴廊，每天定時還有水舞表演，是台北最具代表性的陽光車站。",
+  "台北捷運系統禁止飲食的範圍是從「刷卡進站黃線區」開始，連喝白開水或嚼口香糖都會受罰喔！",
+  "台北捷運的列車門關閉時會發出「滴」的聲音，這是為了提醒乘客列車即將出站。",
+  "台北捷運的車站名稱都是以「地名」或「地標」命名，並且會在月台上方的電子看板顯示中英文名稱。",
+  "台北捷運的列車每節車廂都有不同的顏色，這是為了方便乘客辨識車廂位置。",
+  "台北捷運的列車每節車廂都有不同的座位配置，有些是面對面的座位，有些是單排座位，方便乘客選擇。",
+  "台北捷運的列車每節車廂都有不同的廣播語音，有些是中文，有些是英文，方便外國旅客搭乘。"
+];
